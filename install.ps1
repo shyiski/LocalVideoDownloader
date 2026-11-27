@@ -9,7 +9,13 @@ $HostDst = Join-Path $InstallDir "host.py"
 $RunnerDst = Join-Path $InstallDir "run_host.cmd"
 $JsonDst = Join-Path $InstallDir "$HostName.json"
 
-function Resolve-Python {
+function Refresh-EnvPath {
+    $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
+    $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+    $env:Path = "$machinePath;$userPath"
+}
+
+function Find-Python {
     foreach ($cmd in @("python", "python3")) {
         $found = Get-Command $cmd -ErrorAction SilentlyContinue
         if ($found -and $found.Source -notlike "*WindowsApps*") {
@@ -23,27 +29,87 @@ function Resolve-Python {
             return $resolved.Trim()
         }
     }
-    throw "Python 3 not found. Install Python 3 from python.org or winget install Python.Python.3.12"
+    $candidates = @(
+        (Join-Path $env:LocalAppData "Programs\Python\Python3*\python.exe"),
+        "C:\Python3*\python.exe",
+        "C:\Program Files\Python3*\python.exe"
+    )
+    foreach ($pattern in $candidates) {
+        $match = Get-Item $pattern -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
+        if ($match) { return $match.FullName }
+    }
+    return $null
 }
 
-function Resolve-FFmpeg {
+function Find-FFmpeg {
     $found = Get-Command "ffmpeg" -ErrorAction SilentlyContinue
     if ($found) { return $found.Source }
-    foreach ($p in @(
+
+    $directPaths = @(
         "C:\ffmpeg\bin\ffmpeg.exe",
         (Join-Path $env:USERPROFILE "scoop\shims\ffmpeg.exe"),
         "C:\ProgramData\chocolatey\bin\ffmpeg.exe"
-    )) {
+    )
+    foreach ($p in $directPaths) {
         if (Test-Path $p) { return $p }
     }
-    Write-Warning "ffmpeg not found. Install it (e.g. winget install Gyan.FFmpeg) for HLS/DASH support."
-    return "ffmpeg.exe"
+
+    $wingetPattern = Join-Path $env:LocalAppData "Microsoft\WinGet\Packages\Gyan.FFmpeg*\*\bin\ffmpeg.exe"
+    $wingetMatch = Get-Item $wingetPattern -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($wingetMatch) { return $wingetMatch.FullName }
+
+    return $null
 }
 
-$PythonExe = Resolve-Python
-$FFmpegExe = Resolve-FFmpeg
+function Install-MissingPackage {
+    param(
+        [string]$DisplayName,
+        [string]$WingetId,
+        [string]$ChocoPkg,
+        [string]$ScoopPkg
+    )
+    Write-Host "==> $DisplayName not found. Attempting automatic installation..."
+    if (Get-Command "winget" -ErrorAction SilentlyContinue) {
+        & winget install --id $WingetId -e --accept-package-agreements --accept-source-agreements
+        Refresh-EnvPath
+        return
+    }
+    if (Get-Command "choco" -ErrorAction SilentlyContinue) {
+        & choco install $ChocoPkg -y
+        Refresh-EnvPath
+        return
+    }
+    if (Get-Command "scoop" -ErrorAction SilentlyContinue) {
+        & scoop install $ScoopPkg
+        Refresh-EnvPath
+        return
+    }
+    Write-Warning "No package manager (winget, choco, scoop) found to install $DisplayName automatically."
+}
 
+$PythonExe = Find-Python
+if (-not $PythonExe) {
+    Install-MissingPackage -DisplayName "Python 3" -WingetId "Python.Python.3.12" -ChocoPkg "python" -ScoopPkg "python"
+    $PythonExe = Find-Python
+}
+if (-not $PythonExe) {
+    throw "Python 3 could not be found. Please install Python 3 from https://www.python.org/downloads/ and re-run."
+}
+
+$FFmpegExe = Find-FFmpeg
+if (-not $FFmpegExe) {
+    Install-MissingPackage -DisplayName "FFmpeg" -WingetId "Gyan.FFmpeg" -ChocoPkg "ffmpeg" -ScoopPkg "ffmpeg"
+    $FFmpegExe = Find-FFmpeg
+}
+if (-not $FFmpegExe) {
+    Write-Warning "FFmpeg could not be found. Direct downloads will work, but HLS/DASH muxing requires FFmpeg."
+    $FFmpegExe = "ffmpeg.exe"
+}
+
+Write-Host "==> Using Python: $PythonExe"
+Write-Host "==> Using FFmpeg: $FFmpegExe"
 Write-Host "==> Installing local host to $InstallDir"
+
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 Copy-Item -Force $HostSrc $HostDst
 
