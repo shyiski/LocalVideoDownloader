@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "Local Video Downloader",
+  "version": "1.0.0",
+  "description": "Local web video detector and downloader (MP4, HLS, DASH) powered by your local FFmpeg without external servers or licenses.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxNpob0nlOL1VgzIKRWHLaQxZtyiYTnWEj4V3qZ4IDhzD4/E8lPC9TZ6Gx9312r9kd4cBRZO2NsQY8jEvUUg7GdIoljQYplR56mYKLvRjmouqdGwaDilMDCrzZC2ZiTe9F4uwQLm5sAPqPEQKjxTaq17onP8Jh3W98BN7T+yGhwr7FSFJ7hUVUhmMhytb7WKVdLUkDHjCu8eoI0Nr6Vv1FWFW8TdssHUyXk+s6kEnwx/czEmsfBKhC7LxjjAYHh3e9R6459b0LonxCvLW66EVCwT5Br1fP98QCNPYswx/izENS224dmD+1l1LDmG8BdSMBO/7GC324DwTzgshh76fnwIDAQAB",
+  "permissions": [
+    "webRequest",
+    "tabs",
+    "storage",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Local Video Downloader",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

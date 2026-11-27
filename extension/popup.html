@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local Video Downloader</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="title-wrap">
+        <img src="icons/icon48.png" alt="" class="logo" />
+        <div>
+          <h1>Local Video Downloader</h1>
+          <div id="host-status" class="status-pill status-checking">Checking local host...</div>
+        </div>
+      </div>
+      <button id="btn-clear" class="btn-ghost" title="Clear detected streams for this tab">Clear</button>
+    </header>
+
+    <div id="host-warning" class="warning hidden">
+      Local host is not connected. Run <code>./install.sh</code> in the project folder and reload the extension.
+    </div>
+
+    <section class="section">
+      <div class="section-head">
+        <span>Detected Streams</span>
+        <span id="media-count" class="count-badge">0</span>
+      </div>
+      <div id="media-list" class="list empty">
+        No streams detected yet. Start playing a video on the page.
+      </div>
+    </section>
+
+    <section id="jobs-section" class="section hidden">
+      <div class="section-head">
+        <span>Downloads</span>
+        <button id="btn-clear-jobs" class="btn-link">Clear finished</button>
+      </div>
+      <div id="jobs-list" class="list"></div>
+    </section>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
